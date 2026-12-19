@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -197,6 +196,22 @@
             margin-top: 15px;
         }
 
+
+        .capture-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .wireless-table {
+            margin-top: 15px;
+        }
+
+        .muted {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
         @media (max-width: 600px) {
             body {
                 padding: 14px;
@@ -266,6 +281,59 @@
         </div>
 
     </div>
+
+
+    <!-- INDEPENDENT WIRELESS MONITORING -->
+    <h2 class="section-title">Wireless Monitoring</h2>
+
+    <div class="capture-grid">
+        <div class="card">
+            <h3>WIRELESS CAPTURE STATUS</h3>
+            <span class="capture-status" id="wireless-capture-status">CHECKING...</span>
+            <div class="capture-info">
+                Interface: <strong id="wireless-interface">wlan1</strong><br>
+                Capture PID: <strong id="wireless-pid">--</strong><br>
+                Current frequency: <strong id="wireless-frequency">--</strong><br>
+                Last status update: <strong id="wireless-updated">--</strong>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>WIRELESS FRAMES CAPTURED</h3>
+            <div class="value" id="wireless-live-frames">--</div>
+            <span class="unit">Frames received by monitor interface</span>
+        </div>
+
+        <div class="card">
+            <h3>DATABASE OBSERVATIONS</h3>
+            <div class="value" id="wireless-total-frames">--</div>
+            <span class="unit">Aggregated frames stored</span>
+            <div class="capture-info">
+                Management: <strong id="wireless-management">--</strong><br>
+                Control: <strong id="wireless-control">--</strong><br>
+                Data: <strong id="wireless-data">--</strong>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title">Observed Wireless Access Points</h2>
+    <div class="table-container wireless-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>SSID (Beacon)</th>
+                    <th>BSSID</th>
+                    <th>Observed Frames</th>
+                    <th>Average RSSI</th>
+                    <th>RSSI Range</th>
+                </tr>
+            </thead>
+            <tbody id="wireless-ap-table">
+                <tr><td colspan="5">Loading wireless observations...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="muted">Wireless monitoring is passive and limited to the channel currently selected by wlan1. A single radio cannot capture all channels simultaneously.</p>
 
     <!-- SYSTEM MONITORING -->
 
@@ -485,6 +553,93 @@
     }
 
 
+
+    // --------------------------------------------
+    // WIRELESS CAPTURE STATUS
+    // --------------------------------------------
+
+    async function fetchWirelessStatus() {
+        const response = await fetch('/api/wireless/status');
+        if (!response.ok) throw new Error('Wireless status API failed');
+
+        const data = await response.json();
+        const status = document.getElementById('wireless-capture-status');
+
+        if (data.capture_running) {
+            status.textContent = '● WIRELESS CAPTURE RUNNING';
+            status.className = 'capture-status running';
+        } else {
+            status.textContent = '● WIRELESS CAPTURE STOPPED';
+            status.className = 'capture-status stopped';
+        }
+
+        document.getElementById('wireless-interface').textContent =
+            data.interface || 'wlan1';
+        document.getElementById('wireless-pid').textContent =
+            data.pid || '--';
+        document.getElementById('wireless-frequency').textContent =
+            data.frequency_mhz ? data.frequency_mhz + ' MHz' : '--';
+        document.getElementById('wireless-live-frames').textContent =
+            Number(data.frames_captured || 0).toLocaleString();
+        document.getElementById('wireless-updated').textContent =
+            data.updated_at ? new Date(data.updated_at).toLocaleTimeString() : '--';
+    }
+
+    async function fetchWirelessSummary() {
+        const response = await fetch('/api/wireless/summary');
+        if (!response.ok) throw new Error('Wireless summary API failed');
+
+        const data = await response.json();
+        document.getElementById('wireless-total-frames').textContent =
+            Number(data.total_frames || 0).toLocaleString();
+        document.getElementById('wireless-management').textContent =
+            Number(data.management_frames || 0).toLocaleString();
+        document.getElementById('wireless-control').textContent =
+            Number(data.control_frames || 0).toLocaleString();
+        document.getElementById('wireless-data').textContent =
+            Number(data.data_frames || 0).toLocaleString();
+    }
+
+    async function fetchWirelessAccessPoints() {
+        const response = await fetch('/api/wireless/access-points');
+        if (!response.ok) throw new Error('Wireless access point API failed');
+
+        const data = await response.json();
+        const table = document.getElementById('wireless-ap-table');
+        table.replaceChildren();
+
+        if (!data.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 5;
+            cell.textContent = 'No wireless access-point observations recorded yet.';
+            row.appendChild(cell);
+            table.appendChild(row);
+            return;
+        }
+
+        data.forEach(ap => {
+            const row = document.createElement('tr');
+            const values = [
+                ap.ssid || '(hidden / not broadcast)',
+                ap.bssid || '--',
+                Number(ap.observed_frames || 0).toLocaleString(),
+                ap.avg_rssi == null ? '--' : Number(ap.avg_rssi).toFixed(1) + ' dBm',
+                (ap.min_rssi == null || ap.max_rssi == null)
+                    ? '--'
+                    : Number(ap.min_rssi).toFixed(0) + ' to ' +
+                      Number(ap.max_rssi).toFixed(0) + ' dBm'
+            ];
+
+            values.forEach(value => {
+                const cell = document.createElement('td');
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+            table.appendChild(row);
+        });
+    }
+
     // --------------------------------------------
     // RECENT SECURITY EVENTS
     // --------------------------------------------
@@ -579,7 +734,10 @@
                 fetchMetrics(),
                 fetchSummary(),
                 fetchAlerts(),
-                fetchCaptureStatus()
+                fetchCaptureStatus(),
+                fetchWirelessStatus(),
+                fetchWirelessSummary(),
+                fetchWirelessAccessPoints()
             ]);
 
             systemStatus.textContent =
