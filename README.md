@@ -26,8 +26,8 @@ A software-based Network Intrusion Detection System (NIDS) combining rule-based 
 
 - [Overview](#-overview)
 - [Research Motivation](#-research-motivation)
-- [Key Features](#-key-features)
-- [System Architecture](#-system-architecture)
+- [Key Features](#️-key-features)
+- [System Architecture](#️-system-architecture)
 - [Detection Methodology](#-detection-methodology)
 - [Experimental Evaluation](#-experimental-evaluation)
 - [Resource Monitoring](#-resource-monitoring)
