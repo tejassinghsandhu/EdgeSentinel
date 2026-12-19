@@ -90,44 +90,20 @@ This project explores whether intelligent network monitoring and intrusion detec
 
 ## 🏗️ System Architecture
 
-EdgeSentinel uses a modular, sequential pipeline from raw packet capture to dashboard visualization.
+The workflow below shows how packets become flow-level detections and dashboard alerts. The diagram is a separate, scalable SVG so labels stay sharp when viewed on desktop or a phone.
 
-```mermaid
-flowchart TD
-    A["🌐 Live Network Traffic"] --> B["📡 Packet Capture (Scapy)"]
-    B --> C["🔄 Bidirectional Flow Manager"]
-    C --> D["🧮 Feature Extraction"]
-
-    D --> E["🛡️ Rule-Based Detector"]
-    D --> F["📊 Anomaly Detector (Median + MAD)"]
-
-    E --> G["⚖️ Hybrid Detection Engine"]
-    F --> G
-
-    G --> H["🗄️ SQLite Event Store"]
-    H --> I["📈 Flask Monitoring Dashboard"]
-
-    J["💻 CPU & RAM Monitor"] --> I
-
-    classDef input fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef detection fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef hybrid fill:#ede9fe,stroke:#7c3aed,color:#3b0764
-    classDef output fill:#dcfce7,stroke:#16a34a,color:#14532d
-
-    class A,B,C,D input
-    class E,F detection
-    class G hybrid
-    class H,I,J output
-```
+<p align="center">
+  <img src="system_architecture.svg" alt="EdgeSentinel workflow: live traffic is captured, grouped into flows, analyzed by parallel rule-based and statistical detectors, combined by the hybrid engine, and suspicious events and telemetry are shown in the Flask dashboard." width="100%">
+</p>
 
 ### Processing Stages
-1. **Packet Capture** — Reads packets from the active network interface.
-2. **Flow Management** — Aggregates packets into bidirectional flows.
-3. **Feature Extraction** — Computes statistical and TCP-level characteristics.
-4. **Parallel Detection** — Runs rule and anomaly detectors simultaneously.
-5. **Hybrid Evaluation** — Fuses both signals into a unified final score.
-6. **Event Storage** — Saves flagged security events to SQLite.
-7. **Visualization** — Serves live alerts and system metrics via Flask.
+1. **Packet Capture** — Scapy reads IP packets from the selected network interface.
+2. **Flow Management** — Groups packets into bidirectional flows, expiring idle flows after five seconds.
+3. **Feature Extraction** — Computes flow duration, packet and byte rates, TCP flags, and timing features.
+4. **Parallel Detection** — Applies traffic rules and, for TCP, scores deviations from the calibrated median/MAD baseline.
+5. **Hybrid Evaluation** — Combines rule and anomaly scores; high-severity rules also trigger an alert directly.
+6. **Event Storage** — Saves suspicious-flow events in SQLite.
+7. **Visualization** — The Flask dashboard reads alerts and capture status and reports CPU and memory metrics.
 
 ---
 
@@ -138,36 +114,35 @@ Identifies known suspicious patterns using interpretable, predefined thresholds.
 
 | Rule | Condition | Severity |
 | :--- | :--- | :---: |
-| **SYN-Heavy** | SYN ratio $\ge 0.70$ and count $\ge 5$ | `HIGH` |
-| **TCP Resets** | RST ratio $\ge 0.30$ and count $\ge 3$ | `MEDIUM` |
-| **Port Scan** | $\ge 10$ unique destination ports in 10s | `HIGH` |
+| **SYN-Heavy** | SYN ratio `>= 0.70` and count `>= 5` | `HIGH` |
+| **TCP Resets** | RST ratio `>= 0.30` and count `>= 3` | `MEDIUM` |
+| **Port Scan** | `>= 10` unique destination ports in 10s | `HIGH` |
 
 ### 2. Statistical Anomaly Detection
 Uses **Median Absolute Deviation (MAD)** to measure deviation from benign traffic. Unlike standard deviation, MAD is resilient against extreme outliers in network traffic.
 
-$$Z_r = \frac{0.6745 \cdot (x - \text{Median})}{\text{MAD} + \epsilon}$$
+`robust_z = 0.6745 * (observed - baseline_median) / (baseline_MAD + epsilon)`
 
-- $x$: Observed feature value
-- $\text{Median}$: Baseline feature median
-- $\text{MAD}$: Median Absolute Deviation
-- $\epsilon$: Small constant preventing division by zero
+- `observed`: Current feature value
+- `baseline_median`: Median of the feature in the benign baseline
+- `baseline_MAD`: Median Absolute Deviation in the baseline
+- `epsilon`: Small constant preventing division by zero
 
 *Evaluated characteristics include **packet rate**, **byte rate**, and **SYN ratio**.*
 
 ### 3. Hybrid Detection Engine
 Combines both detectors into a single weighted decision score:
 
-$$S = \alpha R + (1 - \alpha) A$$
+`hybrid_score = alpha * rule_score + (1 - alpha) * anomaly_score`
 
-- $S$: Final hybrid score
-- $R$: Rule-based score
-- $A$: Statistical anomaly score
-- $\alpha$: Weight assigned to rule-based detection
+- `rule_score`: Score from matching detection rules
+- `anomaly_score`: Statistical anomaly score
+- `alpha`: Weight assigned to the rule-based score
 
 | Parameter | Value |
 | :--- | ---: |
-| Rule Weight ($\alpha$) | `0.60` |
-| Anomaly Weight ($1 - \alpha$) | `0.40` |
+| Rule Weight (`alpha`) | `0.60` |
+| Anomaly Weight (`1 - alpha`) | `0.40` |
 | Hybrid Threshold | `0.35` |
 | Medium Rule Score | `0.50` |
 | High Rule Score | `1.00` |
@@ -190,7 +165,7 @@ EdgeSentinel was evaluated using independently collected benign HTTP traffic to 
 | Median Anomaly Score | `0.3777` |
 | 90th Percentile | `0.6461` |
 | 95th Percentile | `0.6863` |
-| Flows $\ge 0.875$ | `2` |
+| Flows `>= 0.875` | `2` |
 | Alert-Candidate Rate | `0.93%` |
 
 > **Important Note:** This `0.93%` figure is a dataset-specific observation on benign traffic, **not** a general false-positive rate. Attack detection performance, recall, and overall accuracy require further evaluation with labeled malicious datasets.

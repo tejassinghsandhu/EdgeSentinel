@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="1560" viewBox="0 0 480 1560" role="img" aria-labelledby="title description">
+  <title id="title">EdgeSentinel system architecture</title>
+  <desc id="description">A mobile-friendly workflow from live network traffic through packet capture, bidirectional flow processing, feature extraction, parallel rule and anomaly detection, hybrid scoring, SQLite event storage, and the Flask dashboard. Capture status and CPU and memory telemetry also feed the dashboard.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-dashed" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="480" height="1560" rx="18" fill="#f8fafc"/>
+  <text x="240" y="42" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#0f172a">EdgeSentinel System Workflow</text>
+  <text x="240" y="68" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#475569">Packet processing, hybrid detection, and dashboard telemetry</text>
+
+  <g stroke="#64748b" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
+    <path d="M240 145 V174"/>
+    <path d="M240 255 V284"/>
+    <path d="M240 365 V394"/>
+    <path d="M240 475 V510"/>
+    <path d="M240 770 V804"/>
+    <path d="M240 895 V929"/>
+    <path d="M240 1015 V1051"/>
+    <path d="M240 1275 V1330"/>
+    <path d="M240 1425 V1470"/>
+  </g>
+
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <g>
+      <rect x="48" y="92" width="384" height="53" rx="14" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+      <text x="240" y="125" font-size="17" font-weight="700" fill="#172554">Live IP Network Traffic</text>
+    </g>
+    <g>
+      <rect x="48" y="174" width="384" height="81" rx="14" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+      <text x="240" y="205" font-size="17" font-weight="700" fill="#172554">Packet Capture (Scapy)</text>
+      <text x="240" y="229" font-size="13" fill="#334155">Reads packets from the selected interface</text>
+    </g>
+    <g>
+      <rect x="48" y="284" width="384" height="81" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+      <text x="240" y="315" font-size="17" font-weight="700" fill="#0c4a6e">Bidirectional Flow Manager</text>
+      <text x="240" y="339" font-size="13" fill="#334155">5-second idle expiry · maximum 2,000 flows</text>
+    </g>
+    <g>
+      <rect x="48" y="394" width="384" height="81" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+      <text x="240" y="425" font-size="17" font-weight="700" fill="#0c4a6e">Flow Feature Extraction</text>
+      <text x="240" y="449" font-size="13" fill="#334155">Rates · duration · packet counts · TCP flags · timing</text>
+    </g>
+
+    <g>
+      <rect x="32" y="510" width="416" height="260" rx="16" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+      <text x="240" y="541" font-size="17" font-weight="700" fill="#78350f">Parallel Detection</text>
+      <text x="240" y="563" font-size="12" fill="#78350f">Both detectors evaluate the extracted flow features</text>
+      <rect x="55" y="582" width="370" height="72" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+      <text x="240" y="611" font-size="15" font-weight="700" fill="#78350f">Rule-Based Detector</text>
+      <text x="240" y="635" font-size="12" fill="#451a03">SYN-heavy activity · resets · port scans</text>
+      <rect x="55" y="674" width="370" height="72" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+      <text x="240" y="703" font-size="15" font-weight="700" fill="#78350f">Statistical Anomaly Detector</text>
+      <text x="240" y="727" font-size="12" fill="#451a03">Calibrated TCP median and MAD baseline</text>
+    </g>
+
+    <g>
+      <rect x="48" y="804" width="384" height="91" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+      <text x="240" y="835" font-size="17" font-weight="700" fill="#3b0764">Hybrid Detection Engine</text>
+      <text x="240" y="859" font-size="13" fill="#334155">0.60 rule score + 0.40 anomaly score</text>
+      <text x="240" y="879" font-size="12" fill="#334155">Threshold 0.35 · high-severity rules take priority</text>
+    </g>
+    <g>
+      <rect x="48" y="929" width="384" height="86" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="240" y="962" font-size="17" font-weight="700" fill="#14532d">Suspicious Flow?</text>
+      <text x="240" y="988" font-size="13" fill="#334155">Only flagged events continue to persistent storage</text>
+    </g>
+    <g>
+      <rect x="48" y="1051" width="384" height="85" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="240" y="1084" font-size="17" font-weight="700" fill="#14532d">SQLite Security Event Store</text>
+      <text x="240" y="1110" font-size="13" fill="#334155">Alert details, severity, and detection scores</text>
+    </g>
+    <g>
+      <rect x="48" y="1180" width="384" height="95" rx="14" fill="#f3e8ff" stroke="#9333ea" stroke-width="2"/>
+      <text x="240" y="1213" font-size="17" font-weight="700" fill="#581c87">Operational Telemetry</text>
+      <text x="240" y="1237" font-size="13" fill="#334155">Capture status JSON · CPU and RAM via psutil</text>
+      <text x="240" y="1257" font-size="12" fill="#475569">Packet, flow, and alert counters</text>
+    </g>
+    <g>
+      <rect x="48" y="1330" width="384" height="95" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="240" y="1363" font-size="17" font-weight="700" fill="#14532d">Flask Monitoring Dashboard</text>
+      <text x="240" y="1387" font-size="13" fill="#334155">Reads security events and live system metrics</text>
+      <text x="240" y="1407" font-size="12" fill="#475569">Alert summary · recent alerts · capture status</text>
+    </g>
+    <g>
+      <rect x="48" y="1470" width="384" height="65" rx="14" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+      <text x="240" y="1510" font-size="17" font-weight="700" fill="#0f172a">Live Monitoring in a Web Browser</text>
+    </g>
+  </g>
+
+  <path d="M432 214 H460 V1228 H432" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow-dashed)"/>
+  <path d="M240 1136 H20 V1377 H48" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+</svg>
