@@ -118,3 +118,273 @@ flowchart TD
     class E,F detection
     class G hybrid
     class H,I,J output
+```
+
+### Processing Stages
+1. **Packet Capture** — Reads packets from the active network interface.
+2. **Flow Management** — Aggregates packets into bidirectional flows.
+3. **Feature Extraction** — Computes statistical and TCP-level characteristics.
+4. **Parallel Detection** — Runs rule and anomaly detectors simultaneously.
+5. **Hybrid Evaluation** — Fuses both signals into a unified final score.
+6. **Event Storage** — Saves flagged security events to SQLite.
+7. **Visualization** — Serves live alerts and system metrics via Flask.
+
+---
+
+## 🧠 Detection Methodology
+
+### 1. Rule-Based Detection
+Identifies known suspicious patterns using interpretable, predefined thresholds.
+
+| Rule | Condition | Severity |
+| :--- | :--- | :---: |
+| **SYN-Heavy** | SYN ratio $\ge 0.70$ and count $\ge 5$ | `HIGH` |
+| **TCP Resets** | RST ratio $\ge 0.30$ and count $\ge 3$ | `MEDIUM` |
+| **Port Scan** | $\ge 10$ unique destination ports in 10s | `HIGH` |
+
+### 2. Statistical Anomaly Detection
+Uses **Median Absolute Deviation (MAD)** to measure deviation from benign traffic. Unlike standard deviation, MAD is resilient against extreme outliers in network traffic.
+
+$$Z_r = \frac{0.6745 \cdot (x - \text{Median})}{\text{MAD} + \epsilon}$$
+
+- $x$: Observed feature value
+- $\text{Median}$: Baseline feature median
+- $\text{MAD}$: Median Absolute Deviation
+- $\epsilon$: Small constant preventing division by zero
+
+*Evaluated characteristics include **packet rate**, **byte rate**, and **SYN ratio**.*
+
+### 3. Hybrid Detection Engine
+Combines both detectors into a single weighted decision score:
+
+$$S = \alpha R + (1 - \alpha) A$$
+
+- $S$: Final hybrid score
+- $R$: Rule-based score
+- $A$: Statistical anomaly score
+- $\alpha$: Weight assigned to rule-based detection
+
+| Parameter | Value |
+| :--- | ---: |
+| Rule Weight ($\alpha$) | `0.60` |
+| Anomaly Weight ($1 - \alpha$) | `0.40` |
+| Hybrid Threshold | `0.35` |
+| Medium Rule Score | `0.50` |
+| High Rule Score | `1.00` |
+| Statistical-Only Threshold | `0.875` |
+
+> High-severity rule detections receive priority in the hybrid decision process.
+
+---
+
+## 📈 Experimental Evaluation
+
+EdgeSentinel was evaluated using independently collected benign HTTP traffic to observe the behavior of its statistical anomaly detector.
+
+### Independent Benign Validation
+
+| Metric | Result |
+| :--- | ---: |
+| TCP Flows Evaluated | `215` |
+| Features Analyzed | `6` |
+| Median Anomaly Score | `0.3777` |
+| 90th Percentile | `0.6461` |
+| 95th Percentile | `0.6863` |
+| Flows $\ge 0.875$ | `2` |
+| Alert-Candidate Rate | `0.93%` |
+
+> **Important Note:** This `0.93%` figure is a dataset-specific observation on benign traffic, **not** a general false-positive rate. Attack detection performance, recall, and overall accuracy require further evaluation with labeled malicious datasets.
+
+### Calibration Datasets
+
+| Dataset | TCP Flows |
+| :--- | ---: |
+| Controlled Benign Traffic | `258` |
+| HTTP Traffic | `201` |
+| Diverse HTTP Traffic | `144` |
+| Independent HTTP Validation | `215` |
+
+---
+
+## 💻 Resource Monitoring
+
+Snapshots observed during development on the **Raspberry Pi 3 Model B**:
+
+| Metric | Observed Range |
+| :--- | ---: |
+| **RAM Usage (%)** | ~31–32% |
+| **RAM Used** | ~291–297 MB |
+| **RAM Available** | ~623–629 MB |
+| **CPU Usage** | ~0–3.8% |
+
+> These figures reflect development-time snapshots rather than long-duration stress benchmarks.
+
+---
+
+## 🧰 Technology Stack
+
+| Technology | Purpose |
+| :--- | :--- |
+| **Python** | Core application & detection logic |
+| **Scapy** | Live packet capture & dissection |
+| **Flask** | Lightweight web dashboard |
+| **SQLite** | Local security event storage |
+| **psutil** | CPU and memory telemetry |
+| **Raspberry Pi OS** | Target Linux environment |
+| **Git & GitHub** | Version control |
+
+---
+
+## 🚀 Installation
+
+### Hardware Requirements
+- Raspberry Pi 3 Model B (1 GB RAM)
+- Raspberry Pi OS with network connectivity
+- Laptop/computer for remote SSH & browser access
+
+### Setup Steps
+
+```bash
+# 1. Clone the repository
+git clone [https://github.com/tejassinghsandhu/EdgeSentinel.git](https://github.com/tejassinghsandhu/EdgeSentinel.git)
+cd EdgeSentinel
+
+# 2. Create & activate a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 3. Install dependencies
+pip install scapy flask psutil
+```
+
+---
+
+## ▶️ Running EdgeSentinel
+
+The dashboard and packet capture run in two separate terminals.
+
+**Terminal 1 — Start the Dashboard**
+```bash
+cd ~/EdgeSentinel
+source .venv/bin/activate
+python dashboard/app.py
+```
+
+**Terminal 2 — Start Packet Capture** *(requires elevated privileges)*
+```bash
+cd ~/EdgeSentinel
+sudo -E .venv/bin/python src/capture/packet_capture.py
+```
+
+**Access the Dashboard**
+Open in your browser (replace with your Pi's IP address):
+```text
+http://<RASPBERRY_PI_IP>:5000
+```
+*Example (direct Ethernet link):* `http://192.168.137.2:5000`
+
+---
+
+## 🧪 Testing
+
+Run the module-level regression tests from the project root with the virtual environment active:
+
+```bash
+python tests/test_flow_manager.py
+python tests/test_features.py
+python tests/test_detection.py
+python tests/test_anomaly.py
+python tests/test_hybrid.py
+python tests/test_event_store.py
+```
+
+**Tested Components:**
+- Bidirectional flow management
+- Feature extraction
+- Rule-based detection
+- Statistical anomaly scoring
+- Hybrid detection decisions
+- SQLite event storage & integrity
+
+> ✅ **Status:** All 6 regression tests passed during development.
+
+---
+
+## 📂 Project Structure
+
+<details>
+<summary><b>Click to expand directory tree</b></summary>
+
+```text
+EdgeSentinel/
+├── config/
+│   └── tcp_baseline.json
+├── dashboard/
+│   ├── app.py
+│   └── templates/
+├── experiments/
+│   ├── calibration/
+│   ├── threshold_analysis/
+│   ├── resource_benchmarking/
+│   └── baseline_evaluation/
+├── src/
+│   ├── capture/
+│   │   └── packet_capture.py
+│   ├── detection/
+│   │   ├── pipeline.py
+│   │   ├── rule_engine.py
+│   │   ├── anomaly_detector.py
+│   │   └── hybrid_engine.py
+│   ├── feature_extraction/
+│   │   └── features.py
+│   ├── flow_manager/
+│   │   └── flow_manager.py
+│   ├── monitoring/
+│   │   └── resource_monitor.py
+│   └── storage/
+│       └── event_store.py
+├── tests/
+│   ├── test_flow_manager.py
+│   ├── test_features.py
+│   ├── test_detection.py
+│   ├── test_anomaly.py
+│   ├── test_hybrid.py
+│   └── test_event_store.py
+├── logs/
+├── .gitignore
+└── README.md
+```
+
+</details>
+
+---
+
+## ⚠️ Limitations and Future Work
+
+EdgeSentinel is an experimental research prototype. Planned improvements include:
+
+- Evaluation with labeled benign and malicious traffic datasets.
+- Measuring precision, recall, F1-score, and ROC-AUC.
+- Controlled attack simulations and broader threshold calibration.
+- Long-duration CPU, RAM, and packet-processing benchmarks.
+- Better handling of encrypted and high-volume traffic.
+- Adaptive baseline updates for evolving network behavior.
+- Additional detection rules and protocol-aware features.
+
+---
+
+## 👨‍💻 Author
+
+**Tejas Singh Sandhu**  
+- GitHub: [@tejassinghsandhu](https://github.com/tejassinghsandhu)  
+- Repository: [EdgeSentinel](https://github.com/tejassinghsandhu/EdgeSentinel)
+
+---
+
+<div align="center">
+
+**EdgeSentinel — Bringing Lightweight Network Security to the Edge.**
+
+⭐ *If you find this project interesting, consider starring the repository!*
+
+</div>
