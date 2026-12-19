@@ -1,0 +1,33 @@
+
+{
+    "protocol": "TCP",
+    "sample_count": 242,
+    "features": {
+        "packet_rate": {
+            "median": 5.0,
+            "mad": 2.0
+        },
+        "byte_rate": {
+            "median": 564.0,
+            "mad": 424.0
+        },
+        "flow_duration": {
+            "median": 0.030077219009399414,
+            "mad": 0.017713308334350586
+        },
+        "total_packets": {
+            "median": 7.0,
+            "mad": 3.0
+        },
+        "total_bytes": {
+            "median": 600.0,
+            "mad": 408.0
+        },
+        "mean_inter_arrival_time": {
+            "median": 0.004785153600904677,
+            "mad": 0.0008224778705173074
+        }
+    },
+    "calibration_type": "preliminary_benign_http",
+    "validated": false
+}

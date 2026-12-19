@@ -1,0 +1,618 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EdgeSentinel | Network Security Monitor</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #0b1120;
+            color: #e5e7eb;
+            font-family: Arial, sans-serif;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #38bdf8;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-top: 7px;
+            font-size: 13px;
+        }
+
+        .status {
+            background: #123b31;
+            color: #4ade80;
+            padding: 9px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .status.error {
+            background: #4c2028;
+            color: #fca5a5;
+        }
+
+        .capture-status {
+            background: #493718;
+            color: #fbbf24;
+            padding: 9px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: inline-block;
+        }
+
+        .capture-status.running {
+            background: #123b31;
+            color: #4ade80;
+        }
+
+        .capture-status.stopped {
+            background: #4c2028;
+            color: #fca5a5;
+        }
+
+        .section-title {
+            margin: 25px 0 15px;
+            font-size: 18px;
+            color: #cbd5e1;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 15px;
+        }
+
+        .card {
+            background: #151f32;
+            border: 1px solid #263449;
+            padding: 22px;
+            border-radius: 12px;
+        }
+
+        .card h3 {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 15px;
+            font-weight: normal;
+        }
+
+        .value {
+            font-size: 30px;
+            font-weight: bold;
+            color: #38bdf8;
+        }
+
+        .unit {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .high {
+            color: #f87171;
+        }
+
+        .medium {
+            color: #fbbf24;
+        }
+
+        .low {
+            color: #4ade80;
+        }
+
+        .capture-info {
+            margin-top: 15px;
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: #151f32;
+            border: 1px solid #263449;
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #263449;
+            font-size: 13px;
+        }
+
+        th {
+            color: #94a3b8;
+            background: #1b2940;
+        }
+
+        td {
+            color: #e2e8f0;
+        }
+
+        .badge {
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .badge-high {
+            background: #4c2028;
+            color: #fca5a5;
+        }
+
+        .badge-medium {
+            background: #493718;
+            color: #fcd34d;
+        }
+
+        .badge-low {
+            background: #163b30;
+            color: #86efac;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .refresh {
+            color: #94a3b8;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 14px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <div>
+            <h1>EdgeSentinel</h1>
+            <p class="subtitle">
+                Resource-Aware Hybrid Network Intrusion Detection System
+            </p>
+        </div>
+
+        <div class="status" id="system-status">
+            ● DASHBOARD CONNECTING
+        </div>
+    </header>
+
+    <!-- LIVE NETWORK MONITORING -->
+
+    <h2 class="section-title">Live Network Monitoring</h2>
+
+    <div class="card">
+
+        <h3>PACKET CAPTURE STATUS</h3>
+
+        <div>
+            <span class="capture-status" id="capture-status">
+                CHECKING...
+            </span>
+        </div>
+
+        <div class="capture-info">
+            Interface: <strong id="capture-interface">--</strong><br>
+            Capture PID: <strong id="capture-pid">--</strong><br>
+            Last status update: <strong id="capture-updated">--</strong>
+        </div>
+
+    </div>
+
+    <div class="cards" style="margin-top: 15px;">
+
+        <div class="card">
+            <h3>PACKETS CAPTURED</h3>
+            <div class="value" id="packets-captured">--</div>
+        </div>
+
+        <div class="card">
+            <h3>FLOWS PROCESSED</h3>
+            <div class="value" id="flows-processed">--</div>
+        </div>
+
+        <div class="card">
+            <h3>SESSION ALERTS</h3>
+            <div class="value medium" id="session-alerts">--</div>
+        </div>
+
+    </div>
+
+    <!-- SYSTEM MONITORING -->
+
+    <h2 class="section-title">System Monitoring</h2>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>CPU UTILIZATION</h3>
+            <div class="value" id="cpu">--</div>
+            <span class="unit">Percentage</span>
+        </div>
+
+        <div class="card">
+            <h3>RAM UTILIZATION</h3>
+            <div class="value" id="ram">--</div>
+            <span class="unit">Percentage</span>
+        </div>
+
+        <div class="card">
+            <h3>RAM USED</h3>
+            <div class="value" id="ram-used">--</div>
+            <span class="unit">MB</span>
+        </div>
+
+        <div class="card">
+            <h3>RAM AVAILABLE</h3>
+            <div class="value" id="ram-available">--</div>
+            <span class="unit">MB</span>
+        </div>
+
+        <div class="card">
+            <h3>SYSTEM UPTIME</h3>
+            <div class="value" id="uptime">--</div>
+            <span class="unit">Hours</span>
+        </div>
+
+    </div>
+
+    <!-- SECURITY OVERVIEW -->
+
+    <h2 class="section-title">Security Overview</h2>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>TOTAL ALERTS</h3>
+            <div class="value" id="total-alerts">--</div>
+        </div>
+
+        <div class="card">
+            <h3>HIGH SEVERITY</h3>
+            <div class="value high" id="high-alerts">--</div>
+        </div>
+
+        <div class="card">
+            <h3>MEDIUM SEVERITY</h3>
+            <div class="value medium" id="medium-alerts">--</div>
+        </div>
+
+        <div class="card">
+            <h3>LOW SEVERITY</h3>
+            <div class="value low" id="low-alerts">--</div>
+        </div>
+
+    </div>
+
+    <!-- SECURITY EVENTS -->
+
+    <h2 class="section-title">Recent Security Events</h2>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Source IP</th>
+                    <th>Destination IP</th>
+                    <th>Protocol</th>
+                    <th>Alert Type</th>
+                    <th>Severity</th>
+                    <th>Hybrid Score</th>
+                </tr>
+            </thead>
+
+            <tbody id="alerts-table">
+                <tr>
+                    <td colspan="7">Loading security events...</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p class="refresh" id="last-updated">
+        Waiting for first update...
+    </p>
+
+    <div class="footer">
+        EdgeSentinel | Raspberry Pi 3 Model B | Network Security Monitoring
+    </div>
+
+</div>
+
+<script>
+
+    // --------------------------------------------
+    // SYSTEM METRICS
+    // --------------------------------------------
+
+    async function fetchMetrics() {
+
+        const response = await fetch('/api/metrics');
+
+        if (!response.ok) {
+            throw new Error('Metrics API failed');
+        }
+
+        const data = await response.json();
+
+        document.getElementById('cpu').textContent =
+            data.cpu_percent.toFixed(1) + '%';
+
+        document.getElementById('ram').textContent =
+            data.ram_percent.toFixed(1) + '%';
+
+        document.getElementById('ram-used').textContent =
+            data.ram_used_mb;
+
+        document.getElementById('ram-available').textContent =
+            data.ram_available_mb;
+
+        document.getElementById('uptime').textContent =
+            (data.uptime_seconds / 3600).toFixed(1);
+    }
+
+
+    // --------------------------------------------
+    // SECURITY SUMMARY
+    // --------------------------------------------
+
+    async function fetchSummary() {
+
+        const response = await fetch('/api/summary');
+
+        if (!response.ok) {
+            throw new Error('Summary API failed');
+        }
+
+        const data = await response.json();
+
+        document.getElementById('total-alerts').textContent =
+            data.total_alerts;
+
+        document.getElementById('high-alerts').textContent =
+            data.high_alerts;
+
+        document.getElementById('medium-alerts').textContent =
+            data.medium_alerts;
+
+        document.getElementById('low-alerts').textContent =
+            data.low_alerts;
+    }
+
+
+    // --------------------------------------------
+    // LIVE CAPTURE STATUS
+    // --------------------------------------------
+
+    async function fetchCaptureStatus() {
+
+        const response = await fetch('/api/capture');
+
+        if (!response.ok) {
+            throw new Error('Capture API failed');
+        }
+
+        const data = await response.json();
+
+        const status = document.getElementById('capture-status');
+
+        if (data.capture_running) {
+
+            status.textContent = '● CAPTURE RUNNING';
+
+            status.className = 'capture-status running';
+
+        } else {
+
+            status.textContent = '● CAPTURE STOPPED';
+
+            status.className = 'capture-status stopped';
+        }
+
+        document.getElementById('capture-interface').textContent =
+            data.interface || '--';
+
+        document.getElementById('capture-pid').textContent =
+            data.pid || '--';
+
+        document.getElementById('packets-captured').textContent =
+            Number(data.packets_captured || 0).toLocaleString();
+
+        document.getElementById('flows-processed').textContent =
+            Number(data.flows_processed || 0).toLocaleString();
+
+        document.getElementById('session-alerts').textContent =
+            Number(data.alerts_generated || 0).toLocaleString();
+
+        document.getElementById('capture-updated').textContent =
+            data.updated_at
+                ? new Date(data.updated_at).toLocaleTimeString()
+                : '--';
+    }
+
+
+    // --------------------------------------------
+    // RECENT SECURITY EVENTS
+    // --------------------------------------------
+
+    async function fetchAlerts() {
+
+        const response = await fetch('/api/alerts');
+
+        if (!response.ok) {
+            throw new Error('Alerts API failed');
+        }
+
+        const data = await response.json();
+
+        const table = document.getElementById('alerts-table');
+
+        if (data.length === 0) {
+
+            table.replaceChildren();
+
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+
+            cell.colSpan = 7;
+            cell.textContent = 'No security events recorded.';
+
+            row.appendChild(cell);
+            table.appendChild(row);
+
+            return;
+        }
+
+        table.replaceChildren();
+
+        data.forEach(alert => {
+
+            const row = document.createElement('tr');
+
+            const values = [
+                alert.timestamp || '--',
+                alert.source_ip || '--',
+                alert.destination_ip || '--',
+                alert.protocol || '--',
+                alert.alert_type || '--',
+                alert.severity || '--',
+                alert.hybrid_score == null
+                    ? '--'
+                    : Number(alert.hybrid_score).toFixed(3)
+            ];
+
+            values.forEach((value, index) => {
+
+                const cell = document.createElement('td');
+
+                if (index === 5) {
+
+                    const badge = document.createElement('span');
+
+                    const severity = String(value).toLowerCase();
+
+                    badge.className = 'badge badge-' + severity;
+                    badge.textContent = value;
+
+                    cell.appendChild(badge);
+
+                } else {
+
+                    cell.textContent = value;
+                }
+
+                row.appendChild(cell);
+            });
+
+            table.appendChild(row);
+
+        });
+    }
+
+
+    // --------------------------------------------
+    // DASHBOARD REFRESH
+    // --------------------------------------------
+
+    async function refreshDashboard() {
+
+        const systemStatus =
+            document.getElementById('system-status');
+
+        try {
+
+            await Promise.all([
+                fetchMetrics(),
+                fetchSummary(),
+                fetchAlerts(),
+                fetchCaptureStatus()
+            ]);
+
+            systemStatus.textContent =
+                '● DASHBOARD ONLINE';
+
+            systemStatus.className = 'status';
+
+            document.getElementById('last-updated').textContent =
+                'Last updated: ' +
+                new Date().toLocaleTimeString();
+
+        } catch (error) {
+
+            systemStatus.textContent =
+                '● CONNECTION ERROR';
+
+            systemStatus.className = 'status error';
+
+            console.error(
+                'Dashboard update failed:',
+                error
+            );
+        }
+    }
+
+
+    // Initial refresh
+    refreshDashboard();
+
+    // Refresh every five seconds
+    setInterval(refreshDashboard, 5000);
+
+</script>
+
+</body>
+</html>
