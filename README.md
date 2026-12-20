@@ -2,148 +2,119 @@
 
 # 🛡️ EdgeSentinel
 
-### A Resource-Aware Hybrid Network Intrusion Detection System for Edge Devices
+### Resource-Aware Hybrid Network Intrusion Detection & Passive Wireless Monitoring for Edge Devices
 
-**Lightweight. Adaptive. Research-driven.**
+**Lightweight • Adaptive • Dual-Pipeline • Research-Driven**
 
-A software-based Network Intrusion Detection System (NIDS) combining rule-based detection and robust statistical anomaly detection, designed and evaluated on a **Raspberry Pi 3 Model B**.
+A software-defined Network Intrusion Detection System (NIDS) and passive 802.11 wireless monitor combining rule-based detection, robust statistical anomaly detection, and dual-band Wi-Fi telemetry—designed and evaluated on a **Raspberry Pi 3 Model B** with an **ALFA Network AWUS036ACM** AC1200 USB Wi-Fi adapter.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.13-blue?style=flat-square&logo=python&logoColor=white" alt="Python 3.13" />
-  <img src="https://img.shields.io/badge/Platform-Raspberry%20Pi%203-C51A4A?style=flat-square&logo=raspberrypi&logoColor=white" alt="Raspberry Pi 3" />
-  <img src="https://img.shields.io/badge/Detection-Hybrid-success?style=flat-square" alt="Hybrid Detection" />
-  <img src="https://img.shields.io/badge/Packet%20Analysis-Scapy-orange?style=flat-square" alt="Scapy" />
-  <img src="https://img.shields.io/badge/Dashboard-Flask-black?style=flat-square&logo=flask" alt="Flask" />
-  <img src="https://img.shields.io/badge/Database-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite" />
-  <img src="https://img.shields.io/badge/Status-Research%20Prototype-purple?style=flat-square" alt="Research Prototype" />
+  <img src="https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.13" />
+  <img src="https://img.shields.io/badge/Platform-Raspberry%20Pi%203-C51A4A?style=for-the-badge&logo=raspberrypi&logoColor=white" alt="Raspberry Pi 3" />
+  <img src="https://img.shields.io/badge/Wireless-ALFA%20AWUS036ACM-0D9488?style=for-the-badge&logo=wifi&logoColor=white" alt="ALFA AWUS036ACM" />
+  <img src="https://img.shields.io/badge/Detection-Hybrid%20NIDS-16A34A?style=for-the-badge" alt="Hybrid Detection" />
+  <img src="https://img.shields.io/badge/Packet%20Analysis-Scapy-F97316?style=for-the-badge" alt="Scapy" />
+  <img src="https://img.shields.io/badge/Dashboard-Flask-1E293B?style=for-the-badge&logo=flask&logoColor=white" alt="Flask" />
+  <img src="https://img.shields.io/badge/Database-SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
 </p>
+
+[Overview](#-overview) • [Architecture](#️-system-architecture) • [Detection](#-detection-methodology) • [Wireless Monitoring](#-wireless-monitoring-integration) • [Evaluation](#-experimental-evaluation) • [Setup](#-installation) • [Running](#-running-edgesentinel)
 
 </div>
 
 ---
 
-## 📌 Table of Contents
-
-- [Overview](#-overview)
-- [Research Motivation](#-research-motivation)
-- [Key Features](#️-key-features)
-- [System Architecture](#️-system-architecture)
-- [Detection Methodology](#-detection-methodology)
-- [Experimental Evaluation](#-experimental-evaluation)
-- [Resource Monitoring](#-resource-monitoring)
-- [Technology Stack](#-technology-stack)
-- [Installation](#-installation)
-- [Running EdgeSentinel](#-running-edgesentinel)
-- [Testing](#-testing)
-- [Project Structure](#-project-structure)
-- [Limitations & Future Work](#-limitations-and-future-work)
-- [Author](#-author)
-
----
-
 ## 🔍 Overview
 
-**EdgeSentinel** is a lightweight, hybrid Network Intrusion Detection System built for resource-constrained edge computing environments.
+**EdgeSentinel** is a lightweight, dual-pipeline network security and wireless monitoring platform built for resource-constrained edge hardware.
 
-Traditional intrusion detection systems often require heavy compute resources, making them impractical for low-cost edge hardware. EdgeSentinel solves this by combining two complementary approaches:
+Traditional intrusion detection systems require heavy compute resources, making them impractical for low-cost edge devices. EdgeSentinel addresses this with two independent, low-overhead pipelines backed by a shared **SQLite** store and a real-time **Flask** web dashboard:
 
-1. **Rule-Based Detection** — Flags suspicious network behavior using predefined traffic thresholds.
-2. **Statistical Anomaly Detection** — Spots deviations from benign traffic using robust statistics based on the **Median** and **Median Absolute Deviation (MAD)**.
+1. **Wired / IP Hybrid Intrusion Detection**
+   - **Rule-Based Detection:** Flags known suspicious patterns (SYN floods, excessive TCP resets, port scans) using interpretable thresholds.
+   - **Statistical Anomaly Detection:** Scores deviations from calibrated benign traffic using robust **Median** and **Median Absolute Deviation (MAD)** statistics.
+   - **Hybrid Engine:** Fuses rule and anomaly scores into a unified alert decision.
 
-A hybrid engine merges both outputs to generate security events, which are logged in **SQLite** and visualized in real time through a **Flask** dashboard.
-
-> **Target Hardware:** Raspberry Pi 3 Model B (1 GB RAM)  
-> **Implementation:** 100% software-based — no extra sensors or hardware modules required.
-
----
-
-## 🎯 Research Motivation
-
-This project explores whether intelligent network monitoring and intrusion detection can run reliably on inexpensive edge hardware.
-
-**Primary Objectives:**
-- Build a lightweight packet-processing and flow-monitoring pipeline.
-- Combine signature-like rule detection with statistical anomaly detection.
-- Evaluate robust statistical methods for identifying unusual network behavior.
-- Validate the system against benign network traffic datasets.
-- Track real-world CPU and memory usage during operation.
-- Study the trade-off between detection sensitivity and computational efficiency.
+2. **Passive Wireless Monitoring (`ALFA AWUS036ACM`)**
+   - Uses an external **ALFA Network dual-band AC1200 USB Wi-Fi adapter (AWUS036ACM)** in monitor mode (`wlan1`) to passively observe 2.4 GHz and 5 GHz IEEE 802.11 traffic.
+   - Aggregates frame categories, channel frequencies, BSSIDs, beacon-only SSIDs, and RSSI statistics over **5-second windows** without capturing client probe-request SSIDs.
 
 ---
 
 ## ⚙️ Key Features
 
-| Feature | Description |
+| Module | Capability |
 | :--- | :--- |
-| **Live Capture** | Captures network packets via Scapy |
-| **Flow Tracking** | Groups packets into bidirectional flows |
-| **Feature Extraction** | Computes packet, byte, timing & TCP metrics |
-| **Rule Engine** | Detects SYN floods, TCP resets & port scans |
-| **Anomaly Detection** | Scores deviations via Median + MAD |
-| **Hybrid Engine** | Combines rule and anomaly scores |
-| **Event Storage** | Persists security alerts in SQLite |
-| **Web Dashboard** | Real-time monitoring interface with Flask |
-| **Resource Monitor** | Tracks live CPU and RAM consumption |
-| **Calibration** | Supports benign baseline collection |
+| **Live IP Capture** | Captures IP packets via Scapy and tracks bidirectional flows (`5s` idle expiry, max `2,000` flows) |
+| **Feature Extraction** | Computes flow duration, packet/byte rates, TCP flag ratios, and inter-arrival timing |
+| **Rule Engine** | Detects SYN-heavy floods, TCP reset bursts, and multi-port scans |
+| **Anomaly Detector** | Scores TCP flow deviations via calibrated Median + MAD robust z-scores |
+| **Hybrid Engine** | Combines rule and anomaly scores (`0.60 / 0.40`) with high-severity rule priority |
+| **Passive Wi-Fi Monitor** | Captures 802.11 `Dot11` + `RadioTap` metadata via **ALFA AWUS036ACM** (`wlan1`) |
+| **Privacy-Aware Aggregation** | Collects SSIDs from **beacons only** (excludes client probe requests) in `5s` windows |
+| **SQLite Persistence** | Stores security alerts (`events`) and wireless metrics (`wireless_observations`) |
+| **Flask Web Dashboard** | Displays live alerts, observed access points, capture health, and CPU/RAM telemetry |
 
 ---
 
 ## 🏗️ System Architecture
 
-The workflow below shows how packets become flow-level detections and dashboard alerts. The diagram is a separate, scalable SVG so labels stay sharp when viewed on desktop or a phone.
+The diagram below illustrates both independent capture pipelines—wired IP intrusion detection and passive 802.11 wireless monitoring—converging into SQLite and the Flask monitoring dashboard.
 
 <p align="center">
-  <img src="system_architecture.svg" alt="EdgeSentinel workflow: live traffic is captured, grouped into flows, analyzed by parallel rule-based and statistical detectors, combined by the hybrid engine, and suspicious events and telemetry are shown in the Flask dashboard." width="100%">
+  <img src="system_architecture.svg" alt="EdgeSentinel Dual-Pipeline System Architecture" width="100%">
 </p>
 
-### Processing Stages
-1. **Packet Capture** — Scapy reads IP packets from the selected network interface.
-2. **Flow Management** — Groups packets into bidirectional flows, expiring idle flows after five seconds.
-3. **Feature Extraction** — Computes flow duration, packet and byte rates, TCP flags, and timing features.
-4. **Parallel Detection** — Applies traffic rules and, for TCP, scores deviations from the calibrated median/MAD baseline.
-5. **Hybrid Evaluation** — Combines rule and anomaly scores; high-severity rules also trigger an alert directly.
-6. **Event Storage** — Saves suspicious-flow events in SQLite.
-7. **Visualization** — The Flask dashboard reads alerts and capture status and reports CPU and memory metrics.
+### Pipeline A — Wired / IP Hybrid IDS
+1. **Packet Capture (`src/capture/packet_capture.py`)** — Scapy reads IP packets from the wired/host interface and updates `logs/capture_status.json`.
+2. **Bidirectional Flow Manager (`src/flow_manager/flow_manager.py`)** — Groups packets into bidirectional flows, expiring idle flows after `5` seconds (capped at `2,000` active flows).
+3. **Feature Extraction (`src/feature_extraction/features.py`)** — Computes flow duration, packet/byte rates, TCP flags, and timing metrics.
+4. **Parallel Detection** — Evaluates rule-based signatures (`rule_engine.py`) and, for TCP flows, scores deviations against the calibrated Median/MAD baseline (`anomaly_detector.py`).
+5. **Hybrid Evaluation (`hybrid_engine.py`)** — Combines rule and anomaly scores; flagged flows are written to the `events` table in `logs/edgesentinel.db`.
+
+### Pipeline B — Passive Wireless Monitor
+1. **Monitor Interface (`ALFA AWUS036ACM`)** — Dual-band AC1200 USB Wi-Fi adapter operating in monitor mode on `wlan1` (2.4 GHz / 5 GHz).
+2. **802.11 Frame Capture (`src/wireless/wireless_capture.py`)** — Sniffs `Dot11` and `RadioTap` headers via Scapy and atomically publishes `logs/wireless_capture_status.json`.
+3. **Metadata & Privacy Filtering** — Extracts frame category (`MANAGEMENT`, `CONTROL`, `DATA`, `OTHER`), subtype, `BSSID`, `ChannelFrequency` (MHz), and `RSSI` (dBm); collects `SSID` **from Beacon frames only**.
+4. **5-Second Window Aggregator** — Groups observations into `5s` windows (`frame_count`, weighted `avg_rssi`, `min_rssi`, `max_rssi`) and upserts them into `wireless_observations` in `logs/edgesentinel.db`.
 
 ---
 
 ## 🧠 Detection Methodology
 
 ### 1. Rule-Based Detection
-Identifies known suspicious patterns using interpretable, predefined thresholds.
+Identifies known suspicious patterns using interpretable thresholds:
 
 | Rule | Condition | Severity |
 | :--- | :--- | :---: |
-| **SYN-Heavy** | SYN ratio `>= 0.70` and count `>= 5` | `HIGH` |
-| **TCP Resets** | RST ratio `>= 0.30` and count `>= 3` | `MEDIUM` |
-| **Port Scan** | `>= 10` unique destination ports in 10s | `HIGH` |
+| **SYN-Heavy** | SYN ratio `>= 0.70` and SYN count `>= 5` | `HIGH` |
+| **TCP Resets** | RST ratio `>= 0.30` and RST count `>= 3` | `MEDIUM` |
+| **Port Scan** | `>= 10` unique destination ports in `10s` | `HIGH` |
 
 ### 2. Statistical Anomaly Detection
-Uses **Median Absolute Deviation (MAD)** to measure deviation from benign traffic. Unlike standard deviation, MAD is resilient against extreme outliers in network traffic.
+Uses **Median Absolute Deviation (MAD)** to measure deviation from benign TCP traffic without sensitivity to extreme outliers:
 
-`robust_z = 0.6745 * (observed - baseline_median) / (baseline_MAD + epsilon)`
+```text
+robust_z = 0.6745 * (observed - baseline_median) / (baseline_MAD + epsilon)
+```
 
-- `observed`: Current feature value
-- `baseline_median`: Median of the feature in the benign baseline
-- `baseline_MAD`: Median Absolute Deviation in the baseline
-- `epsilon`: Small constant preventing division by zero
-
-*Evaluated characteristics include **packet rate**, **byte rate**, and **SYN ratio**.*
+- `observed` — Current flow feature value (packet rate, byte rate, SYN ratio, etc.)
+- `baseline_median` — Median value in the calibrated benign baseline (`config/tcp_baseline.json`)
+- `baseline_MAD` — Median Absolute Deviation in the baseline
+- `epsilon` — Small constant preventing division by zero
 
 ### 3. Hybrid Detection Engine
-Combines both detectors into a single weighted decision score:
+Combines rule and statistical scores into a single weighted decision:
 
-`hybrid_score = alpha * rule_score + (1 - alpha) * anomaly_score`
-
-- `rule_score`: Score from matching detection rules
-- `anomaly_score`: Statistical anomaly score
-- `alpha`: Weight assigned to the rule-based score
+```text
+hybrid_score = alpha * rule_score + (1 - alpha) * anomaly_score
+```
 
 | Parameter | Value |
 | :--- | ---: |
 | Rule Weight (`alpha`) | `0.60` |
 | Anomaly Weight (`1 - alpha`) | `0.40` |
-| Hybrid Threshold | `0.35` |
+| Hybrid Alert Threshold | `0.35` |
 | Medium Rule Score | `0.50` |
 | High Rule Score | `1.00` |
 | Statistical-Only Threshold | `0.875` |
@@ -152,25 +123,43 @@ Combines both detectors into a single weighted decision score:
 
 ---
 
+## 📡 Wireless Monitoring Integration
+
+EdgeSentinel integrates passive 802.11 RF visibility alongside wired NIDS monitoring using the **ALFA Network AWUS036ACM** dual-band AC1200 USB Wi-Fi adapter:
+
+- **Interface & Hardware:** Defaults to `wlan1` (configurable via `--interface`) in monitor mode, supporting both `2.4 GHz` and `5 GHz` channels.
+- **Privacy-Preserving Collection:** `extract_ssid()` inspects `Dot11Beacon` frames exclusively—client probe-request SSIDs are never recorded, and `get_bssid()` skips probe requests (`subtype == 4`) and multicast addresses.
+- **Windowed Storage:** Observations are aggregated in memory over `5`-second epochs and flushed to SQLite (`wireless_observations`) with `ON CONFLICT DO UPDATE` weighted RSSI averaging.
+- **Single-Radio Scope:** Passive capture is limited to the channel currently tuned on `wlan1`; a single radio cannot monitor all 2.4 GHz and 5 GHz channels simultaneously.
+
+### Dashboard Wireless API Endpoints
+
+| Endpoint | Method | Description |
+| :--- | :---: | :--- |
+| `/api/wireless/status` | `GET` | Live capture state, interface, PID, current frequency (MHz), and frame count |
+| `/api/wireless/summary` | `GET` | Total frames, Management / Control / Data breakdown, and per-frequency counts |
+| `/api/wireless/access-points` | `GET` | Top 50 observed BSSID/SSID pairs with frame counts and average/min/max RSSI |
+| `/api/wireless/history` | `GET` | Latest 100 windowed entries from `wireless_observations` |
+
+---
+
 ## 📈 Experimental Evaluation
 
-EdgeSentinel was evaluated using independently collected benign HTTP traffic to observe the behavior of its statistical anomaly detector.
-
-### Independent Benign Validation
+EdgeSentinel's wired anomaly detector was evaluated using independently collected benign HTTP traffic (`6` analyzed features):
 
 | Metric | Result |
 | :--- | ---: |
 | TCP Flows Evaluated | `215` |
-| Features Analyzed | `6` |
 | Median Anomaly Score | `0.3777` |
 | 90th Percentile | `0.6461` |
 | 95th Percentile | `0.6863` |
-| Flows `>= 0.875` | `2` |
-| Alert-Candidate Rate | `0.93%` |
+| Flows `>= 0.875` | `2` (`0.93%`) |
 
-> **Important Note:** This `0.93%` figure is a dataset-specific observation on benign traffic, **not** a general false-positive rate. Attack detection performance, recall, and overall accuracy require further evaluation with labeled malicious datasets.
+> [!NOTE]
+> The `0.93%` figure is a dataset-specific observation on benign HTTP traffic, **not** a general false-positive rate. Attack recall and overall classification accuracy require evaluation with labeled malicious datasets.
 
-### Calibration Datasets
+<details>
+<summary><strong>📊 Calibration Datasets</strong></summary>
 
 | Dataset | TCP Flows |
 | :--- | ---: |
@@ -179,11 +168,13 @@ EdgeSentinel was evaluated using independently collected benign HTTP traffic to 
 | Diverse HTTP Traffic | `144` |
 | Independent HTTP Validation | `215` |
 
+</details>
+
 ---
 
 ## 💻 Resource Monitoring
 
-Snapshots observed during development on the **Raspberry Pi 3 Model B**:
+Snapshots observed during development on the **Raspberry Pi 3 Model B** (1 GB RAM):
 
 | Metric | Observed Range |
 | :--- | ---: |
@@ -192,36 +183,36 @@ Snapshots observed during development on the **Raspberry Pi 3 Model B**:
 | **RAM Available** | ~623–629 MB |
 | **CPU Usage** | ~0–3.8% |
 
-> These figures reflect development-time snapshots rather than long-duration stress benchmarks.
+> These figures reflect development-time snapshots rather than long-duration multi-radio stress benchmarks.
 
 ---
 
 ## 🧰 Technology Stack
 
-| Technology | Purpose |
+| Component | Technology |
 | :--- | :--- |
-| **Python** | Core application & detection logic |
-| **Scapy** | Live packet capture & dissection |
-| **Flask** | Lightweight web dashboard |
-| **SQLite** | Local security event storage |
-| **psutil** | CPU and memory telemetry |
-| **Raspberry Pi OS** | Target Linux environment |
-| **Git & GitHub** | Version control |
+| **Core Language** | Python 3.13 |
+| **Packet & 802.11 Capture** | Scapy (`IP`, `TCP`, `Dot11`, `RadioTap`) |
+| **Wireless Hardware** | ALFA Network AWUS036ACM (Dual-Band AC1200 USB Wi-Fi) |
+| **Web Dashboard** | Flask |
+| **Database** | SQLite (`logs/edgesentinel.db`) |
+| **System Telemetry** | psutil |
+| **Edge Host** | Raspberry Pi 3 Model B (Raspberry Pi OS) |
 
 ---
 
 ## 🚀 Installation
 
 ### Hardware Requirements
-- Raspberry Pi 3 Model B (1 GB RAM)
-- Raspberry Pi OS with network connectivity
-- Laptop/computer for remote SSH & browser access
+- **Raspberry Pi 3 Model B** (1 GB RAM) running Raspberry Pi OS
+- **ALFA Network AWUS036ACM** dual-band AC1200 USB Wi-Fi adapter (for passive wireless monitoring)
+- Laptop/workstation for SSH management and browser access
 
 ### Setup Steps
 
 ```bash
 # 1. Clone the repository
-git clone [https://github.com/tejassinghsandhu/EdgeSentinel.git](https://github.com/tejassinghsandhu/EdgeSentinel.git)
+git clone https://github.com/tejassinghsandhu/EdgeSentinel.git
 cd EdgeSentinel
 
 # 2. Create & activate a virtual environment
@@ -236,23 +227,29 @@ pip install scapy flask psutil
 
 ## ▶️ Running EdgeSentinel
 
-The dashboard and packet capture run in two separate terminals.
+Run the dashboard, wired packet capture, and passive wireless monitor in separate terminals:
 
-**Terminal 1 — Start the Dashboard**
+**Terminal 1 — Start the Flask Dashboard**
 ```bash
 cd ~/EdgeSentinel
 source .venv/bin/activate
 python dashboard/app.py
 ```
 
-**Terminal 2 — Start Packet Capture** *(requires elevated privileges)*
+**Terminal 2 — Start Wired / IP Packet Capture** *(requires elevated privileges)*
 ```bash
 cd ~/EdgeSentinel
 sudo -E .venv/bin/python src/capture/packet_capture.py
 ```
 
+**Terminal 3 — Start Passive Wireless Monitor** *(requires monitor-mode `wlan1` & elevated privileges)*
+```bash
+cd ~/EdgeSentinel
+sudo -E .venv/bin/python src/wireless/wireless_capture.py --interface wlan1
+```
+
 **Access the Dashboard**
-Open in your browser (replace with your Pi's IP address):
+Open in your browser (replace with your Raspberry Pi's IP address):
 ```text
 http://<RASPBERRY_PI_IP>:5000
 ```
@@ -273,22 +270,14 @@ python tests/test_hybrid.py
 python tests/test_event_store.py
 ```
 
-**Tested Components:**
-- Bidirectional flow management
-- Feature extraction
-- Rule-based detection
-- Statistical anomaly scoring
-- Hybrid detection decisions
-- SQLite event storage & integrity
-
-> ✅ **Status:** All 6 regression tests passed during development.
+**Tested Components:** Bidirectional flow management, feature extraction, rule-based detection, statistical anomaly scoring, hybrid detection decisions, and SQLite event storage.
 
 ---
 
 ## 📂 Project Structure
 
 <details>
-<summary><b>Click to expand directory tree</b></summary>
+<summary><strong>Click to expand directory tree</strong></summary>
 
 ```text
 EdgeSentinel/
@@ -297,11 +286,9 @@ EdgeSentinel/
 ├── dashboard/
 │   ├── app.py
 │   └── templates/
+│       └── index.html
 ├── experiments/
-│   ├── calibration/
-│   ├── threshold_analysis/
-│   ├── resource_benchmarking/
-│   └── baseline_evaluation/
+│   └── calibration/
 ├── src/
 │   ├── capture/
 │   │   └── packet_capture.py
@@ -316,8 +303,11 @@ EdgeSentinel/
 │   │   └── flow_manager.py
 │   ├── monitoring/
 │   │   └── resource_monitor.py
-│   └── storage/
-│       └── event_store.py
+│   ├── storage/
+│   │   └── event_store.py
+│   └── wireless/
+│       ├── __init__.py
+│       └── wireless_capture.py
 ├── tests/
 │   ├── test_flow_manager.py
 │   ├── test_features.py
@@ -327,7 +317,8 @@ EdgeSentinel/
 │   └── test_event_store.py
 ├── logs/
 ├── .gitignore
-└── README.md
+├── README.md
+└── system_architecture.svg
 ```
 
 </details>
@@ -338,27 +329,24 @@ EdgeSentinel/
 
 EdgeSentinel is an experimental research prototype. Planned improvements include:
 
-- Evaluation with labeled benign and malicious traffic datasets.
-- Measuring precision, recall, F1-score, and ROC-AUC.
-- Controlled attack simulations and broader threshold calibration.
-- Long-duration CPU, RAM, and packet-processing benchmarks.
-- Better handling of encrypted and high-volume traffic.
-- Adaptive baseline updates for evolving network behavior.
-- Additional detection rules and protocol-aware features.
+- Evaluation with labeled benign and malicious traffic datasets (precision, recall, F1-score, ROC-AUC).
+- Channel-hopping support or multi-radio coordination for broader 2.4 GHz / 5 GHz wireless coverage.
+- Long-duration CPU, RAM, and packet-processing benchmarks under combined wired + wireless load.
+- Adaptive baseline updates for evolving network behavior and additional protocol-aware rules.
 
 ---
 
 ## 👨‍💻 Author
 
-**Tejas Singh Sandhu**  
-- GitHub: [@tejassinghsandhu](https://github.com/tejassinghsandhu)  
+**Tejas Singh Sandhu**
+- GitHub: [@tejassinghsandhu](https://github.com/tejassinghsandhu)
 - Repository: [EdgeSentinel](https://github.com/tejassinghsandhu/EdgeSentinel)
 
 ---
 
 <div align="center">
 
-**EdgeSentinel — Bringing Lightweight Network Security to the Edge.**
+**EdgeSentinel — Bringing Lightweight Network & Wireless Security to the Edge.**
 
 ⭐ *If you find this project interesting, consider starring the repository!*
 
